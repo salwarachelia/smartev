@@ -17,6 +17,15 @@ public final class MasterDataService {
         Session.requireAdmin();
         prepareUser(type, row, false); validate(type,row, false); dao.update(type,row);
     }
+    public void importRows(MasterDataDao.Type type, List<Map<String, Object>> rows) throws SQLException {
+        Session.requireAdmin();
+        if (rows.isEmpty()) throw new IllegalArgumentException("Workbook tidak memiliki data untuk diimpor.");
+        for (Map<String, Object> row : rows) {
+            prepareUser(type, row, true);
+            validate(type, row, true);
+        }
+        dao.insertAll(type, rows);
+    }
     public void delete(MasterDataDao.Type type, String id) throws SQLException { Session.requireAdmin(); if(id==null||id.isBlank())throw new IllegalArgumentException("ID wajib dipilih."); dao.delete(type,id); }
     public static String userMessage(SQLException ex) { if("23000".equals(ex.getSQLState())) return ex.getErrorCode()==1451||ex.getErrorCode()==1452 ? "Data masih dipakai transaksi lain." : "ID atau data unik sudah digunakan."; return "Database gagal menyimpan data."; }
     private static void prepareUser(MasterDataDao.Type type, Map<String,Object> row, boolean create) {

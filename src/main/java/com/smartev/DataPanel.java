@@ -1,10 +1,14 @@
 package com.smartev;
 
 import com.smartev.dao.MasterDataDao.Type;
+import com.smartev.service.ExcelService;
 import com.smartev.service.MasterDataService;
 import com.smartev.service.Session;
+import java.io.File;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import javax.swing.JFileChooser;
 import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.TableRowSorter;
@@ -12,6 +16,7 @@ import javax.swing.table.TableRowSorter;
 /** Form master data; SQL dan validasi berada pada service. */
 public class DataPanel extends javax.swing.JPanel {
     private final MasterDataService masters = new MasterDataService();
+    private final ExcelService excel = new ExcelService();
     private List<Map<String, Object>> rows = List.of();
     private TableRowSorter<DefaultTableModel> sorter;
 
@@ -24,11 +29,12 @@ public class DataPanel extends javax.swing.JPanel {
             public void changedUpdate(javax.swing.event.DocumentEvent e) { filter(); }
         });
         addButton.addActionListener(e -> edit(null));
+        importButton.addActionListener(e -> importWorkbook());
         editButton.addActionListener(e -> { Map<String, Object> row = selected(); if (row != null) edit(row); });
         deleteButton.addActionListener(e -> delete());
         detailButton.addActionListener(e -> Theme.detail(this, table));
         boolean admin = Session.isAdmin();
-        addButton.setVisible(admin); editButton.setVisible(admin); deleteButton.setVisible(admin);
+        addButton.setVisible(admin); importButton.setVisible(admin); editButton.setVisible(admin); deleteButton.setVisible(admin);
         loadData();
     }
 
@@ -69,6 +75,22 @@ public class DataPanel extends javax.swing.JPanel {
         if (!Dialog.confirm(this, "Hapus data " + row.get(type().columns().getFirst()) + "?")) return;
         runWrite(() -> masters.delete(type(), String.valueOf(row.get(type().columns().getFirst()))));
     }
+    private void importWorkbook() {
+        JFileChooser chooser = new JFileChooser();
+        if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        File file = chooser.getSelectedFile();
+        if (!file.getName().toLowerCase().endsWith(".xlsx")) { Dialog.warning(this, "Pilih file .xlsx."); return; }
+        Type type = type(); Path path = file.toPath();
+        importButton.setEnabled(false); statusLabel.setText("Memvalidasi workbook...");
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() throws Exception { masters.importRows(type, excel.readMaster(path, type)); return null; }
+            @Override protected void done() {
+                importButton.setEnabled(true);
+                try { get(); loadData(); Dialog.success(DataPanel.this, "Data XLSX berhasil diimpor."); }
+                catch (Exception exception) { statusLabel.setText("Impor gagal: " + message(exception)); Dialog.error(DataPanel.this, message(exception)); }
+            }
+        }.execute();
+    }
     private void runWrite(SqlAction action) {
         new SwingWorker<Void, Void>() {
             @Override protected Void doInBackground() throws Exception { action.run(); return null; }
@@ -84,7 +106,7 @@ public class DataPanel extends javax.swing.JPanel {
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
     private void initComponents() {
         rootPanel = new javax.swing.JPanel(); headerPanel = new javax.swing.JPanel(); titleLabel = new javax.swing.JLabel();
-        typeCombo = new javax.swing.JComboBox<>(); searchField = new javax.swing.JTextField(); addButton = Theme.button("Tambah", true);
+        typeCombo = new javax.swing.JComboBox<>(); searchField = new javax.swing.JTextField(); addButton = Theme.button("Tambah", true); importButton = Theme.button("Impor XLSX", false);
         editButton = Theme.button("Ubah", false); deleteButton = Theme.button("Hapus", false); detailButton = Theme.button("Detail", false);
         scrollPane = Theme.scroll(null); table = Theme.table(new String[] {"ID"}, new Object[0][]); statusLabel = new javax.swing.JLabel();
         setLayout(new java.awt.BorderLayout()); setOpaque(false);
@@ -93,13 +115,13 @@ public class DataPanel extends javax.swing.JPanel {
         titleLabel.setFont(new java.awt.Font("Segoe UI", 1, 20)); titleLabel.setText("Data CHARGER"); headerPanel.add(titleLabel);
         typeCombo.setModel(new javax.swing.DefaultComboBoxModel<>(Type.values())); headerPanel.add(typeCombo);
         searchField.setColumns(16); searchField.putClientProperty("JTextField.placeholderText", "Cari data"); headerPanel.add(searchField);
-        headerPanel.add(addButton); headerPanel.add(editButton); headerPanel.add(deleteButton); headerPanel.add(detailButton); rootPanel.add(headerPanel, java.awt.BorderLayout.NORTH);
+        headerPanel.add(addButton); headerPanel.add(importButton); headerPanel.add(editButton); headerPanel.add(deleteButton); headerPanel.add(detailButton); rootPanel.add(headerPanel, java.awt.BorderLayout.NORTH);
         scrollPane.setViewportView(table); rootPanel.add(scrollPane, java.awt.BorderLayout.CENTER);
         statusLabel.setForeground(Theme.TEXT_MUTED); statusLabel.setText("Memuat data..."); rootPanel.add(statusLabel, java.awt.BorderLayout.SOUTH);
         add(rootPanel, java.awt.BorderLayout.CENTER);
     }// </editor-fold>//GEN-END:initComponents
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton addButton, deleteButton, detailButton, editButton;
+    private javax.swing.JButton addButton, deleteButton, detailButton, editButton, importButton;
     private javax.swing.JPanel headerPanel, rootPanel;
     private javax.swing.JTextField searchField;
     private javax.swing.JScrollPane scrollPane;

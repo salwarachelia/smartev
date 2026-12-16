@@ -1,12 +1,21 @@
 package com.smartev;
 
+import com.smartev.service.ExcelService;
+import java.io.File;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import javax.swing.JFileChooser;
+import javax.swing.SwingWorker;
 /** Layout dikelola NetBeans GUI Builder; perilaku berada di luar blok generated. */
 public class LaporanPanel extends javax.swing.JPanel {
     private final com.smartev.service.ReportingService reports = new com.smartev.service.ReportingService();
+    private final ExcelService excel = new ExcelService();
 
     public LaporanPanel() {
         initComponents();
-        exportButton.addActionListener(e -> Theme.export(this, table));
+        exportButton.addActionListener(e -> export());
         applyFilterButton.addActionListener(e -> refresh());
     }
 
@@ -46,6 +55,38 @@ public class LaporanPanel extends javax.swing.JPanel {
     private static int[] values(java.util.List<Integer> source) {
         if (source.isEmpty()) return new int[] {0};
         int[] values = new int[source.size()]; for (int i = 0; i < values.length; i++) values[i] = source.get(i); return values;
+    }
+
+    private void export() {
+        JFileChooser chooser = new JFileChooser();
+        chooser.setSelectedFile(new File("laporan-smartev-" + LocalDate.now() + ".xlsx"));
+        if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) return;
+        Path file = chooser.getSelectedFile().toPath();
+        if (!file.getFileName().toString().toLowerCase().endsWith(".xlsx")) file = file.resolveSibling(file.getFileName() + ".xlsx");
+        if (file.toFile().exists() && !Dialog.confirm(this, "File sudah ada. Timpa file ini?")) return;
+        String[] headers = new String[table.getColumnCount()];
+        for (int column = 0; column < headers.length; column++) headers[column] = table.getColumnName(column);
+        List<Object[]> rows = new ArrayList<>();
+        for (int row = 0; row < table.getRowCount(); row++) {
+            Object[] values = new Object[headers.length];
+            for (int column = 0; column < headers.length; column++) values[column] = table.getValueAt(row, column);
+            rows.add(values);
+        }
+        Path target = file;
+        exportButton.setEnabled(false); label35.setText("Mengekspor laporan XLSX...");
+        new SwingWorker<Void, Void>() {
+            @Override protected Void doInBackground() throws Exception { excel.exportReport(target, headers, rows); return null; }
+            @Override protected void done() {
+                exportButton.setEnabled(true);
+                try { get(); label35.setText("Laporan XLSX berhasil diekspor."); Dialog.success(LaporanPanel.this, "Laporan XLSX berhasil disimpan."); }
+                catch (Exception exception) { Dialog.error(LaporanPanel.this, "Ekspor gagal: " + message(exception)); }
+            }
+        }.execute();
+    }
+
+    private static String message(Exception exception) {
+        Throwable cause = exception.getCause() == null ? exception : exception.getCause();
+        return cause.getMessage() == null ? "File tidak dapat disimpan." : cause.getMessage();
     }
 
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -90,7 +131,7 @@ public class LaporanPanel extends javax.swing.JPanel {
         locationCombo = new javax.swing.JComboBox();
         statusCombo = new javax.swing.JComboBox();
         applyFilterButton = com.smartev.Theme.button("Filter", false);
-        exportButton = com.smartev.Theme.button("Ekspor CSV", true);
+        exportButton = com.smartev.Theme.button("Ekspor XLSX", true);
         scrollPane34 = com.smartev.Theme.scroll(null);
         table = com.smartev.Theme.table(new String[] {"Lokasi", "Sesi selesai", "Energi (kWh)", "Pendapatan (Rp)"}, new Object[0][]);
         label35 = new javax.swing.JLabel();
@@ -334,7 +375,7 @@ public class LaporanPanel extends javax.swing.JPanel {
         exportButton.setBackground(new java.awt.Color(138, 207, 248));
         exportButton.setFont(new java.awt.Font("Segoe UI", 1, 13)); // NOI18N
         exportButton.setForeground(new java.awt.Color(35, 92, 126));
-        exportButton.setText("Ekspor CSV");
+        exportButton.setText("Ekspor XLSX");
         exportButton.setMargin(new java.awt.Insets(10, 18, 10, 18));
         panel32.add(exportButton, java.awt.BorderLayout.EAST);
 

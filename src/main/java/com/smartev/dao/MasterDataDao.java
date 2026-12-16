@@ -22,6 +22,29 @@ public final class MasterDataDao {
         } return out;
     }
     public void insert(Type type, Map<String,Object> row) throws SQLException { write(type,row,false); }
+    public void insertAll(Type type, List<Map<String,Object>> rows) throws SQLException {
+        if (rows.isEmpty()) return;
+        String sql = "INSERT INTO " + type.table + " (" + String.join(",", type.columns) + ") VALUES ("
+                + String.join(",", Collections.nCopies(type.columns.size(), "?")) + ")";
+        try (Connection connection = Database.getConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
+            boolean autoCommit = connection.getAutoCommit();
+            connection.setAutoCommit(false);
+            try {
+                for (Map<String, Object> row : rows) {
+                    int index = 1;
+                    for (String column : type.columns) statement.setObject(index++, row.get(column));
+                    statement.addBatch();
+                }
+                statement.executeBatch();
+                connection.commit();
+            } catch (SQLException exception) {
+                connection.rollback();
+                throw exception;
+            } finally {
+                connection.setAutoCommit(autoCommit);
+            }
+        }
+    }
     public void update(Type type, Map<String,Object> row) throws SQLException { write(type,row,true); }
     private void write(Type type, Map<String,Object> row, boolean update) throws SQLException {
         List<String> columns=type.columns; String sql;
