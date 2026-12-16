@@ -1,0 +1,13 @@
+target/
+build/
+dist/
+*.class
+*.log
+nbproject/private/
+.idea/
+.vscode/
+.env
+.env.*
+!.env.example
+database.local.properties
+.code-review-graph/
