@@ -2,8 +2,8 @@
 
 ## 1. Bukti pengujian
 
-- [ ] 1.1 Buat matriks TC-01 sampai TC-12 berisi input, expected, actual, status, dan bukti; verifikasi semua test feature yang selesai memiliki hasil nyata.
-- [ ] 1.2 Jalankan test boundary, konektor, bentrok, charger penuh, anggaran, dan kegagalan koneksi; verifikasi kasus gagal tidak ditandai lulus tanpa bukti.
+- [x] 1.1 Buat matriks TC-01 sampai TC-12 berisi input, expected, actual, status, dan bukti; verifikasi semua test feature yang selesai memiliki hasil nyata.
+- [x] 1.2 Jalankan test boundary, konektor, bentrok, charger penuh, anggaran, dan kegagalan koneksi; verifikasi kasus gagal tidak ditandai lulus tanpa bukti.
 - [ ] 1.3 Buat `Hasil_Pengujian.pdf` dari bukti aktual; verifikasi file mudah ditinjau.
 
 ## 2. Berkas pengumpulan
